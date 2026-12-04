@@ -1,7 +1,9 @@
 
+import argparse
 import logging
 import os
 import pprint
+import subprocess
 
 import regex
 
@@ -17,6 +19,22 @@ DESCRIPTION_BASE = """
 श्रवणसौकर्याय-रक्ष्यमाणम् अत्र।  
 भवद्योगदानं‌ काङ्क्ष्यते - https://sanskrit.github.io/groups/dyuganga/projects/audio/
 """
+
+SHRII_VAISHNAVA_CHANNELS = [
+    "@Noolaatti",
+    "@DesikanAdiyar",
+    "@APNSWAMI",
+    "@parankushacharinstituteofvedic",
+    "@desikadaily",
+    "@SriNrusimhaPriya",
+    "@Ramayanaforus",
+    "@gspk",
+    "@ramanujadaya8750",
+    "@nArAyaNAchArya",
+    "@acharyapaduka",
+    "@Bhakthamrutham",
+    "@melkotescholars7277",
+]
 
 def shrii_vaishnava(actions=["download", "upload"], channel_pattern=".*"):
 
@@ -144,11 +162,96 @@ def misc():
   # archive_utility.update_item(item_id="viShNu-purANa-taylor", dir_path=os.path.join(YT_BASE, "../viShNu-purANa-taylor"))
 
 
+def trigger_rss_feeds_rebuild():
+  """Trigger the GitHub Actions workflow in sanskrit-coders/rss-feeds to refresh podcast feeds."""
+  logging.info("Triggering sanskrit-coders/rss-feeds build.yml workflow...")
+  subprocess.run(["gh", "workflow", "run", "-R", "sanskrit-coders/rss-feeds", "build.yml"], check=False)
+
+
+def sync_all(actions=("download", "upload"), channels=None, include_playlists=True, rebuild_rss=True):
+  """Sequentially sync channels and playlists with per-channel error isolation."""
+  target_channels = list(channels) if channels is not None else list(SHRII_VAISHNAVA_CHANNELS)
+  for ch in target_channels:
+    pattern = f"^{regex.escape(ch)}$"
+    logging.info("=== Syncing channel %s (actions=%s) ===", ch, actions)
+    if "download" in actions:
+      try:
+        shrii_vaishnava(actions=["download"], channel_pattern=pattern)
+      except Exception as exc:
+        logging.exception("Download failed for %s: %s", ch, exc)
+    if "upload" in actions:
+      try:
+        shrii_vaishnava(actions=["upload"], channel_pattern=pattern)
+      except Exception as exc:
+        logging.exception("Upload failed for %s: %s", ch, exc)
+
+  if include_playlists:
+    logging.info("=== Syncing playlists (actions=%s) ===", actions)
+    if "download" in actions:
+      try:
+        shrii_vaishnava_playlists(actions=["download"])
+      except Exception as exc:
+        logging.exception("Playlist download failed: %s", exc)
+    if "upload" in actions:
+      try:
+        shrii_vaishnava_playlists(actions=["upload"])
+      except Exception as exc:
+        logging.exception("Playlist upload failed: %s", exc)
+
+  if rebuild_rss and "upload" in actions:
+    trigger_rss_feeds_rebuild()
+
+
+def cleanup_noolaatti_from_apn(dry_run=True):
+  """Remove Noolaatti MP3s previously mis-uploaded into APN_YT, only if verified present on Noolaatti_YT."""
+  noola_dir = os.path.join(YT_BASE, "Noolaatti")
+  apn_dir = os.path.join(YT_BASE, "APN")
+  noola_local = {f for f in os.listdir(noola_dir) if f.endswith(".mp3")}
+  apn_local = {f for f in os.listdir(apn_dir) if f.endswith(".mp3")}
+
+  noola_item = archive_utility.ArchiveItem(archive_id="Noolaatti_YT")
+  apn_item = archive_utility.ArchiveItem(archive_id="APN_YT")
+
+  noola_remote = set(noola_item.original_item_file_names)
+  apn_remote = set(apn_item.original_item_file_names)
+
+  stray_in_apn = sorted((noola_local & apn_remote) - apn_local)
+  safe_to_delete = [f for f in stray_in_apn if f in noola_remote]
+  not_yet_on_noola = [f for f in stray_in_apn if f not in noola_remote]
+
+  logging.info(
+      "Noolaatti stray files in APN_YT: %d total, %d confirmed on Noolaatti_YT, %d not yet indexed on Noolaatti_YT",
+      len(stray_in_apn), len(safe_to_delete), len(not_yet_on_noola),
+  )
+  if safe_to_delete and not dry_run:
+    import internetarchive
+    internetarchive.delete(
+        apn_item.archive_item.identifier,
+        files=safe_to_delete,
+        cascade_delete=True,
+        access_key=apn_item.archive_session.access_key,
+        secret_key=apn_item.archive_session.secret_key,
+    )
+    logging.info("Deleted %d confirmed stray Noolaatti files from APN_YT.", len(safe_to_delete))
+  return safe_to_delete, not_yet_on_noola
+
+
 if __name__ == "__main__":
-  shrii_vaishnava()
-  # shrii_vaishnava_playlists()
-  # shrii_vaishnava(actions=["upload"])
-  # naaTTeri(dry_run=False)
-  # dhaarmika_lectures()
-  # misc()
-  pass
+  parser = argparse.ArgumentParser(description="Download and upload shaastra_audio YouTube channels to archive.org.")
+  parser.add_argument("--actions", nargs="+", default=["download", "upload"], choices=["download", "upload"])
+  parser.add_argument("--channels", nargs="*", default=None, help="Specific @channel handles (defaults to all).")
+  parser.add_argument("--no-playlists", action="store_true", help="Skip playlist sync.")
+  parser.add_argument("--no-rss-rebuild", action="store_true", help="Do not trigger sanskrit-coders/rss-feeds rebuild.")
+  parser.add_argument("--cleanup-noolaatti-from-apn", action="store_true", help="Delete verified Noolaatti MP3s from APN_YT.")
+  parser.add_argument("--apply", action="store_true", help="Apply deletions (required with --cleanup-noolaatti-from-apn).")
+  args = parser.parse_args()
+
+  if args.cleanup_noolaatti_from_apn:
+    cleanup_noolaatti_from_apn(dry_run=not args.apply)
+  else:
+    sync_all(
+        actions=args.actions,
+        channels=args.channels,
+        include_playlists=not args.no_playlists,
+        rebuild_rss=not args.no_rss_rebuild,
+    )
