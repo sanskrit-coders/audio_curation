@@ -2,6 +2,7 @@ import os.path
 from copy import copy
 
 import yt_dlp
+from yt_dlp.postprocessor import PostProcessor
 
 ## Update frequently to thwart YT blockage attempts.
 
@@ -22,20 +23,73 @@ ydl_opts_base = {
   'restrictfilenames': True,
   "nooverwrites": True,
   "continuedl": True,
-  "outtmpl": {"default": "ST_%(upload_date)s_%(title).50s"},
+  "outtmpl": {"default": "ST_%(upload_date)s_%(title_optitrans,title).60s"},
   'ignoreerrors': True,
   "sleep_interval_requests": 1.5,
   "sleep_interval": 60,
   "max_sleep_interval": 90,
 
   # Suggested in https://github.com/yt-dlp/yt-dlp/issues/12482
-  "extractor-args": "youtube:player-client=tv_embedded",
+  # "extractor_args": {"youtube": {"player_client": ["tv_embedded"]}},
   
   # https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how-do-i-pass-cookies-to-yt-dlp
   # Quit chrome before using this.
-  # "cookies-from-browser": "chrome",
-  'cookies': '/home/vvasuki/gitland/sanskrit-coders/audio_curation/audio_curation/scraping/.yt_cookies.local',
+  # "cookiesfrombrowser": ("chrome",),
+  # 'cookiefile': '/home/vvasuki/gitland/sanskrit-coders/audio_curation/audio_curation/scraping/.yt_cookies.local',
 }
+
+
+def transliterate_indic_to_optitrans(text):
+  if not text:
+    return text
+  try:
+    from indic_transliteration import sanscript
+  except ImportError:
+    return text
+  out = text
+  for script in (
+      sanscript.DEVANAGARI,
+      sanscript.KANNADA,
+      sanscript.TAMIL,
+      sanscript.TELUGU,
+      sanscript.MALAYALAM,
+      sanscript.BENGALI,
+      sanscript.GUJARATI,
+      sanscript.ORIYA,
+      sanscript.GURMUKHI,
+  ):
+    out = sanscript.transliterate(out, script, sanscript.OPTITRANS)
+  return out
+
+
+class OptitransTitlePP(PostProcessor):
+  """Populate `title_optitrans` before filename formatting so Indic titles survive `restrictfilenames`."""
+
+  def run(self, info):
+    info["title_optitrans"] = transliterate_indic_to_optitrans(info.get("title", ""))
+    return [], info
+
+
+def normalize_postprocessor_args(postprocessor_args):
+  """Convert legacy `{"metadata": {"albumartist": "..."}}` dicts into yt-dlp ffmpeg CLI args."""
+  if not postprocessor_args or not isinstance(postprocessor_args, dict):
+    return postprocessor_args
+  normalized = {}
+  metadata_cli_args = []
+  for key, value in postprocessor_args.items():
+    if key == "metadata" and isinstance(value, dict):
+      for meta_key, meta_val in value.items():
+        if meta_val is not None:
+          metadata_cli_args.extend(["-metadata", f"{meta_key}={meta_val}"])
+    else:
+      normalized[key] = list(value) if isinstance(value, (list, tuple)) else value
+  if metadata_cli_args:
+    existing = normalized.get("default", [])
+    if isinstance(existing, list):
+      normalized["default"] = existing + metadata_cli_args
+    else:
+      normalized["default"] = metadata_cli_args
+  return normalized
 
 
 def get_all(url, dest_dir, options_dict={}, postprocessor_args={}):
@@ -43,9 +97,10 @@ def get_all(url, dest_dir, options_dict={}, postprocessor_args={}):
   ydl_opts.update(options_dict)
   ydl_opts["paths"] = {"home": dest_dir}
   ydl_opts["download_archive"] = os.path.join(dest_dir, "ytdl-archive.txt")
-  if postprocessor_args is not None:
-    ydl_opts['postprocessor_args'] = postprocessor_args
+  if postprocessor_args:
+    ydl_opts['postprocessor_args'] = normalize_postprocessor_args(postprocessor_args)
   with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+    ydl.add_post_processor(OptitransTitlePP(), when="pre_process")
     error_code = ydl.download([url])
   return error_code
 

@@ -24,7 +24,7 @@ def shrii_vaishnava(actions=["download", "upload"], channel_pattern=".*"):
     if "download" in actions:
       youtube.get_all(url="https://www.youtube.com/@Noolaatti/videos", dest_dir=os.path.join(YT_BASE, "Noolaatti"), postprocessor_args={"metadata": {"albumartist": "Noolaatti"}})
     if "upload" in actions:
-      archive_utility.update_item(item_id="APN_YT", dir_path=os.path.join(YT_BASE, "Noolaatti"), metadata={"title": "Noolaatti talks", "description": "Noolaatti-भाषणानि\n\n" + DESCRIPTION_BASE})
+      archive_utility.update_item(item_id="Noolaatti_YT", dir_path=os.path.join(YT_BASE, "Noolaatti"), metadata={"title": "Noolaatti talks", "description": "Noolaatti-भाषणानि\n\n" + DESCRIPTION_BASE})
 
 
   # https://www.youtube.com/@DesikanAdiyar
@@ -99,13 +99,19 @@ def shrii_vaishnava(actions=["download", "upload"], channel_pattern=".*"):
       youtube.get_all(url="https://www.youtube.com/@Bhakthamrutham/videos", dest_dir=os.path.join(YT_BASE, "bhaktAmRtam"), postprocessor_args={"metadata": {"albumartist": "bhaktAmRta-shrInidhiH"}})
     if "upload" in actions:
       archive_utility.update_item(item_id="bhaktAmRtam_YT", dir_path=os.path.join(YT_BASE, "bhaktAmRtam"), metadata={"title": "bhaktAmRtam talks", "description": "भक्तामृत-धारा-भाषणानि\n\n" + DESCRIPTION_BASE})
+
+  if regex.match(channel_pattern, "@melkotescholars7277"):
+    if "download" in actions:
+      youtube.get_all(url="https://www.youtube.com/@melkotescholars7277", dest_dir=os.path.join(YT_BASE, "melkote-scholars"), postprocessor_args={"metadata": {"albumartist": "Melkote Scholars"}})
+    if "upload" in actions:
+      archive_utility.update_item(item_id="melkote-scholars_YT", dir_path=os.path.join(YT_BASE, "melkote-scholars"), metadata={"title": "Melkote Scholars talks", "mediatype": "audio", "collection": "opensource_audio", "description": "मेलुकोटे-विद्वद्-भाषणानि\n\n" + DESCRIPTION_BASE})
   pass
 
 
 def shrii_vaishnava_playlists(actions=["download", "upload"], playlist_pattern=".*"):
   if regex.match(playlist_pattern, "sahasra-nAma_venkaTesh"):
     if "download" in actions:
-      youtube.get_all(url="https://www.youtube.com/playlist?list=PLZOtgrSp1tzDpF-yqTRcib5F_dlMwccZ8", dest_dir=os.path.join(YT_BASE, "venkaTesh/sahasranAma"), postprocessor_args={"metadata": {"albumartist": "venkaTesh", "albuma": "sahasra-nAma"}})
+      youtube.get_all(url="https://www.youtube.com/playlist?list=PLZOtgrSp1tzDpF-yqTRcib5F_dlMwccZ8", dest_dir=os.path.join(YT_BASE, "venkaTesh/sahasranAma"), postprocessor_args={"metadata": {"albumartist": "venkaTesh", "album": "sahasra-nAma"}})
     if "upload" in actions:
       archive_utility.update_item(item_id="sahasra-nAma_venkaTesh", dir_path=os.path.join(YT_BASE, "venkaTesh/sahasranAma"), metadata={"title": "venkaTesh on sahasra-nAma", "description": "सहस्रनामसु वेङ्कटेशः\n\n" + DESCRIPTION_BASE})
 
@@ -122,7 +128,7 @@ def naaTTeri(dry_run=False):
   # item.delete_matching(pattern=".*.mp3.*", dry_run=dry_run)
 
 
-def dhaarmika_lectureicts():
+def dhaarmika_lectures():
   pass
   # archive_utility.update_item(item_id="GIPA_gokhale-institute-talks", dir_path=os.path.join(YT_BASE, "GIPA"))
   # archive_utility.update_item(item_id="pparikh-talks", dir_path=os.path.join(YT_BASE, "prashAnt-pArikh"), metadata={"title": "P Parikh interviews", "description": "Source: Prashant Parikh's YT channel\n\n" + DESCRIPTION_BASE})
