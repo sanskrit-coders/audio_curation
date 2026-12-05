@@ -202,8 +202,15 @@ def sync_all(actions=("download", "upload"), channels=None, include_playlists=Tr
     trigger_rss_feeds_rebuild()
 
 
-def cleanup_noolaatti_from_apn(dry_run=True):
-  """Remove Noolaatti MP3s previously mis-uploaded into APN_YT, only if verified present on Noolaatti_YT."""
+def cleanup_noolaatti_from_apn(dry_run=True, batch_size=20, max_retries=5):
+  """Remove Noolaatti MP3s previously mis-uploaded into APN_YT, only if verified present on Noolaatti_YT.
+
+  Deletes in small batches with exponential-backoff retries: archive.org S3
+  answers bulk deletes with 503s (as seen Dec 2026), and one giant delete call
+  fails the whole cleanup run.
+  """
+  import time
+
   noola_dir = os.path.join(YT_BASE, "Noolaatti")
   apn_dir = os.path.join(YT_BASE, "APN")
   noola_local = {f for f in os.listdir(noola_dir) if f.endswith(".mp3")}
@@ -225,14 +232,37 @@ def cleanup_noolaatti_from_apn(dry_run=True):
   )
   if safe_to_delete and not dry_run:
     import internetarchive
-    internetarchive.delete(
-        apn_item.archive_item.identifier,
-        files=safe_to_delete,
-        cascade_delete=True,
-        access_key=apn_item.archive_session.access_key,
-        secret_key=apn_item.archive_session.secret_key,
-    )
-    logging.info("Deleted %d confirmed stray Noolaatti files from APN_YT.", len(safe_to_delete))
+    remaining = list(safe_to_delete)
+    deleted: list[str] = []
+    failed: list[str] = []
+    while remaining:
+      batch, remaining = remaining[:batch_size], remaining[batch_size:]
+      for attempt in range(1, max_retries + 1):
+        try:
+          internetarchive.delete(
+              apn_item.archive_item.identifier,
+              files=batch,
+              cascade_delete=True,
+              access_key=apn_item.archive_session.access_key,
+              secret_key=apn_item.archive_session.secret_key,
+          )
+          deleted.extend(batch)
+          logging.info("Deleted batch of %d (%d/%d done).", len(batch), len(deleted), len(safe_to_delete))
+          break
+        except Exception as exc:
+          wait = 2 ** attempt
+          logging.warning(
+              "Delete batch failed on attempt %d/%d (%s); retrying in %ds...",
+              attempt, max_retries, type(exc).__name__, wait,
+          )
+          if attempt == max_retries:
+            logging.exception("Giving up on batch of %d after %d attempts.", len(batch), max_retries)
+            failed.extend(batch)
+          else:
+            time.sleep(wait)
+      time.sleep(5)
+    logging.info("Cleanup done: deleted %d, failed %d.", len(deleted), len(failed))
+    return deleted, not_yet_on_noola + failed
   return safe_to_delete, not_yet_on_noola
 
 

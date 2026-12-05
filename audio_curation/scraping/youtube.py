@@ -31,12 +31,24 @@ ydl_opts_base = {
 
   # Suggested in https://github.com/yt-dlp/yt-dlp/issues/12482
   # "extractor_args": {"youtube": {"player_client": ["tv_embedded"]}},
-  
+
   # https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how-do-i-pass-cookies-to-yt-dlp
-  # Quit chrome before using this.
-  # "cookiesfrombrowser": ("chrome",),
-  # 'cookiefile': '/home/vvasuki/gitland/sanskrit-coders/audio_curation/audio_curation/scraping/.yt_cookies.local',
+  # Authenticated YouTube cookies are REQUIRED to avoid "Sign in to confirm
+  # you're not a bot" failures. Refresh procedure (note in archival-cataloging skill):
+  #   1. Log into YouTube in system google-chrome on this machine (DISPLAY :1).
+  #      Logins in the OpenCode in-app browser do NOT land in this profile.
+  #   2. Extract with: ~/gitland/python_venv/bin/python -c '
+  #        import http.cookiejar;
+  #        from yt_dlp.cookies import extract_cookies_from_browser;
+  #        jar = http.cookiejar.MozillaCookieJar(COOKIE_FILE);
+  #        [jar.set_cookie(c) for c in extract_cookies_from_browser("chrome")];
+  #        jar.save(ignore_discard=True, ignore_expires=True)'
+  #      (Modern yt-dlp copies Chrome's SQLite DB, so quitting chrome first is
+  #      usually unnecessary; quit it only on "could not copy" errors.)
+  #   3. Verify with a skip-download test on a previously failing video ID.
+  # Stale cookies fail the same way as no cookies: re-export when bot errors return.
 }
+COOKIE_FILE = '/home/vvasuki/gitland/sanskrit-coders/audio_curation/audio_curation/scraping/.yt_cookies.local'
 
 
 def transliterate_indic_to_optitrans(text):
@@ -99,6 +111,10 @@ def get_all(url, dest_dir, options_dict={}, postprocessor_args={}):
   ydl_opts["download_archive"] = os.path.join(dest_dir, "ytdl-archive.txt")
   if postprocessor_args:
     ydl_opts['postprocessor_args'] = normalize_postprocessor_args(postprocessor_args)
+  # Use authenticated cookies when available; without them YouTube returns
+  # "Sign in to confirm you're not a bot" for most videos.
+  if os.path.isfile(COOKIE_FILE) and os.path.getsize(COOKIE_FILE) > 0 and "cookiefile" not in ydl_opts:
+    ydl_opts["cookiefile"] = COOKIE_FILE
   with yt_dlp.YoutubeDL(ydl_opts) as ydl:
     ydl.add_post_processor(OptitransTitlePP(), when="pre_process")
     error_code = ydl.download([url])
