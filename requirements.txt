@@ -9,4 +9,8 @@ indic_transliteration
 vosk
 sanskrit_tts
 yt-dlp
+# Required for decrypting Chrome cookies on Linux (GNOME keyring);
+# without it yt-dlp silently exports undecryptable v11 cookies and
+# YouTube answers "Sign in to confirm you're not a bot".
+secretstorage
 
