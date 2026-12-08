@@ -1,6 +1,6 @@
 import json
 
-from doc_curation.md.file import MdFile
+from md_curation.file import MdFile
 from vosk import Model, KaldiRecognizer, SetLogLevel
 import sys
 import os

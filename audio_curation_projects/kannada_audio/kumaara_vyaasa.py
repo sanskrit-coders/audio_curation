@@ -1,12 +1,12 @@
-from doc_curation.md import library
+from md_curation import library
 import os
 import logging
 
 from curation_utils import file_helper
-from doc_curation.md import library, content_processor
-from doc_curation.md.content_processor import include_helper
-from doc_curation.md.file import MdFile
-from doc_curation.md.library import metadata_helper
+from md_curation import library, content_processor
+from md_curation.content_processor import include_helper
+from md_curation.file import MdFile
+from md_curation.library import metadata_helper
 from indic_transliteration import sanscript
 
 main_source_path = "/home/vvasuki/vishvAsa/kannaDa/static/padya/kumAra-vyAsa-bhArata/vishvAsa-prastuti"

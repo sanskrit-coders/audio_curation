@@ -31,7 +31,7 @@ def audio_from_text(text, mp3_path, synthesizer=bhashini, *args, **kwargs):
   save_audio(audio, mp3_path)
 
 def audio_from_md(md_path, mp3_path, synthesizer=bhashini, *args, **kwargs):
-  from doc_curation.md.file import MdFile
+  from md_curation.file import MdFile
   md_file = MdFile(file_path=md_path)
   [metadata, content] = md_file.read()
   audio = synthesizer.synthesize(text=content, visarga_approximation=False, *args, **kwargs)
