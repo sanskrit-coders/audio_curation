@@ -29,6 +29,7 @@ dependencies = [
   "sanskrit_tts",
   "yt-dlp",
   "secretstorage",
+  "md-curation>=0.2.2",
 ]
 
 [project.optional-dependencies]
