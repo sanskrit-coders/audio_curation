@@ -19,14 +19,15 @@ logging.basicConfig(
   level=logging.DEBUG,
   format="%(levelname)s:%(asctime)s:%(module)s:%(lineno)d %(message)s")
 
-configuration = {}
-with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'local_config.json'), 'r') as handle:
-  configuration = json.load(handle)
-
-site_configuration = configuration['cooltoad']
+def _load_configuration():
+  """Load cooltoad credentials lazily (local_config.json is untracked local secrets)."""
+  path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'local_config.json')
+  with open(path, 'r') as handle:
+    return json.load(handle)['cooltoad']
 
 
 def get_logged_in_browser(headless=True):
+  site_configuration = _load_configuration()
   browser = scraping.get_selenium_chrome(headless=headless)
   browser.get("https://cooltoad.com/")
   username = browser.find_element_by_name("username")
