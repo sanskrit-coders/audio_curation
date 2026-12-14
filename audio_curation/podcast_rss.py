@@ -25,6 +25,11 @@ from urllib.parse import quote, urlparse
 from urllib.request import Request, urlopen
 from xml.sax.saxutils import escape, quoteattr
 
+try:
+    from . import _core
+except Exception:
+    _core = None
+
 log = logging.getLogger(__name__)
 
 DEFAULT_LENGTH_SECS = 600
@@ -39,6 +44,13 @@ def format_rfc2822(time_secs_1970: Optional[int] = None) -> str:
 
 def parse_length_secs(length_value: Any, default: int = DEFAULT_LENGTH_SECS) -> int:
   """Parse archive.org file duration strings (`SS`, `SS.ff`, `MM:SS`, `HH:MM:SS`) into seconds."""
+  if _core is not None:
+    try:
+      if length_value is None:
+        return int(_core.parse_length_secs_py(None, default))
+      return int(_core.parse_length_secs_py(str(length_value), default))
+    except Exception:
+      pass
   if length_value is None:
     return default
   try:

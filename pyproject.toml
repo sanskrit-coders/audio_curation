@@ -1,0 +1,41 @@
+[build-system]
+requires = ["maturin>=1.5,<2.0"]
+build-backend = "maturin"
+
+[project]
+name = "audio_curation"
+version = "0.1.0"
+description = "Audio curation toolkit: podcast RSS generation and audio repo helpers (Rust core, Python shell)."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Sanskrit programmers", email = "sanskrit-programmers@googlegroups.com" }]
+keywords = ["audio", "podcast", "rss", "curation"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: OS Independent",
+]
+dependencies = [
+  "pandas",
+  "internetarchive",
+  "ytmusicapi",
+  "audio-utils",
+  "curation_utils",
+  "GitPython",
+  "oauth2client",
+  "indic_transliteration",
+  "vosk",
+  "sanskrit_tts",
+  "yt-dlp",
+  "secretstorage",
+]
+
+[project.optional-dependencies]
+test = ["pytest"]
+
+[tool.maturin]
+manifest-path = "python/Cargo.toml"
+python-source = "."
+module-name = "audio_curation._core"
+features = []
