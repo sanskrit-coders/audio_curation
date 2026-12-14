@@ -1,6 +1,6 @@
 import logging
 
-from indic_transliteration import xsanscript
+from indic_transliteration import sanscript
 
 from curation_utils.google import sheets
 
@@ -18,7 +18,7 @@ class EpisodeData(sheets.IndexSheet):
     Represents episode data stored in a Google spreadsheet.
     """
     def __init__(self, spreadhsheet_id, worksheet_name, google_key,
-                 episode_id_column, recorder_column=None, title_column=None, script=xsanscript.DEVANAGARI):
+                 episode_id_column, recorder_column=None, title_column=None, script=sanscript.DEVANAGARI):
         super(EpisodeData, self).__init__(spreadhsheet_id=spreadhsheet_id, worksheet_name=worksheet_name, google_key=google_key, id_column=episode_id_column)
         self.recorder_column = recorder_column
         self.title_column = title_column
@@ -31,10 +31,10 @@ class EpisodeData(sheets.IndexSheet):
         :param episode_id: 
         :return: 
         """
-        if self.script == xsanscript.DEVANAGARI:
+        if self.script == sanscript.DEVANAGARI:
             artist_devanaagarii = self._df.loc[episode_id, self.recorder_column]
             return "%s %s" % (
-            xsanscript.transliterate(artist_devanaagarii, xsanscript.DEVANAGARI, xsanscript.OPTITRANS), artist_devanaagarii)
+            sanscript.transliterate(artist_devanaagarii, sanscript.DEVANAGARI, sanscript.OPTITRANS), artist_devanaagarii)
         else:
             return self._df.loc[episode_id, self.recorder_column]
 
@@ -49,9 +49,9 @@ class EpisodeData(sheets.IndexSheet):
             title_base = episode_id
         else:
             title_base = self._df.loc[episode_id, self.title_column]
-        if self.script == xsanscript.DEVANAGARI:
+        if self.script == sanscript.DEVANAGARI:
             title_devanaagarii = title_base
             return "%s %s" % (
-                xsanscript.transliterate(title_devanaagarii, xsanscript.DEVANAGARI, xsanscript.OPTITRANS), title_devanaagarii)
+                sanscript.transliterate(title_devanaagarii, sanscript.DEVANAGARI, sanscript.OPTITRANS), title_devanaagarii)
         else:
             return title_base
