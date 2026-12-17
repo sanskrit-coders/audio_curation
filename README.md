@@ -38,6 +38,14 @@ twine upload dist/* --skip-existing
 ## Testing
 Run `pytest` in the root directory.
 
+## YouTube scraping & cookies
+
+- `audio_curation.scraping.youtube.get_all()` wraps `yt-dlp` (`FFmpegExtractAudio` → 32 kbps MP3, `ST_%(upload_date)s_%(title).50s`, `playlistreverse`, `restrictfilenames`, 60–90 s randomized sleeps, incremental `<dest_dir>/ytdl-archive.txt`).
+- `COOKIE_FILE` is `audio_curation/scraping/.yt_cookies.local` (used automatically when present); `extractor-args` use `youtube:player-client=tv_embedded`.
+- Classic cookie failure modes:
+  1. `secretstorage` missing from the venv → `yt-dlp` cannot unlock the GNOME keyring, Chrome `v11` cookies silently export as garbage, and every video 403s (declared in `requirements.txt`).
+  2. Logged-out/stale Chrome profile → export has cookie names (`~17` youtube cookies) without real `SAPISID` / `LOGIN_INFO` / `SID` values. Always verify with `yt-dlp --cookies <file> --skip-download <video-URL>` before restarting sync jobs.
+
 ## Auxiliary tools
 - [![Build Status](https://travis-ci.org/sanskrit-coders/audio_curation.svg?branch=master)](https://travis-ci.org/sanskrit-coders/audio_curation)
 - [![Documentation Status](https://readthedocs.org/projects/audio_curation/badge/?version=latest)](http://audio_curation.readthedocs.io/en/latest/?badge=latest)
